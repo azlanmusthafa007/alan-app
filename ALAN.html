@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ALAN" />
+  <meta name="theme-color" content="#090d16" />
+  <title>A.L.A.N. — Automated Life & Asset Navigator</title>
+
+  <!-- Custom iPhone Home Screen App Icon -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230ea5e9'/%3E%3Cstop offset='100%25' stop-color='%232563eb'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='%23090d16'/%3E%3Crect x='24' y='24' width='464' height='464' rx='92' fill='url(%23g)' fill-opacity='0.16' stroke='%2338bdf8' stroke-width='8'/%3E%3Cpath d='M256 108L136 396h58l26-66h72l26 66h58L256 108zm-18 172l18-48 18 48h-36z' fill='%23f8fafc'/%3E%3Ccircle cx='382' cy='134' r='22' fill='%2310b981'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            base: '#090d16',
+            card: '#111827',
+            elevated: '#1e293b',
+            accent: '#38bdf8',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+    body {
+      background-color: #090d16;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      padding-top: var(--sat);
+      padding-bottom: calc(82px + var(--sab));
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .bottom-nav {
+      padding-bottom: calc(10px + var(--sab));
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input, select, textarea {
+      font-size: 16px !important; /* Prevents iOS Safari auto-zoom on focus */
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-[#090d16]/90 backdrop-blur-md border-b border-slate-800/80 px-4 py-3">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center font-black text-white text-lg shadow-lg shadow-sky-500/20">
+          A
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-bold text-base tracking-tight text-white">A.L.A.N.</h1>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-400 border border-sky-500/25">iOS 15</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-none mt-0.5">Life & Asset Navigator</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- iCloud Backup Status Pill -->
+        <button id="headerBackupPill" onclick="openModal('backupModal')" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border transition active:scale-95">
+          <span id="headerBackupDot" class="w-2 h-2 rounded-full"></span>
+          <span id="headerBackupText">Backup</span>
+        </button>
+
+        <!-- iPhone & Apple Pay Shortcut Setup Guide -->
+        <button onclick="openModal('setupModal')" title="iPhone & Apple Pay Setup" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-400 border border-slate-700/80 transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="6" y="2" width="12" height="20" rx="2.5"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GLOBAL NOTIFICATION / APPLE PAY BANNER -->
+  <div id="globalBannerContainer" class="max-w-xl mx-auto px-4 pt-3 hidden"></div>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- ==================== TAB 1: HOME DASHBOARD ==================== -->
+    <section id="tab-home" class="tab-section space-y-4">
+
+      <!-- Weekly iCloud Drive Backup Reminder Banner -->
+      <div id="homeBackupCard"></div>
+
+      <!-- Radar Summary Cards -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-slate-900/90 border border-rose-500/30 rounded-2xl p-3">
+          <div class="text-[11px] font-medium text-rose-400 uppercase tracking-wider">Overdue</div>
+          <div id="statOverdue" class="text-2xl font-extrabold text-white mt-0.5">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Needs action</div>
+        </div>
+        <div class="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-3">
+          <div class="text-[11px] font-medium text-amber-400 uppercase tracking-wider">Due Today</div>
+          <div id="statToday" class="text-2xl font-extrabold text-white mt-0.5">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Priority queue</div>
+        </div>
+        <div class="bg-slate-900/90 border border-sky-500/30 rounded-2xl p-3">
+          <div class="text-[11px] font-medium text-sky-400 uppercase tracking-wider">Next 14d</div>
+          <div id="statUpcoming" class="text-2xl font-extrabold text-white mt-0.5">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">On radar</div>
+        </div>
+      </div>
+
+      <!-- Quick Vehicle Odometer Strip -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Quick Odometer Update</span>
+          <button onclick="switchTab('vehicles')" class="text-xs text-sky-400 font-medium">Full Garage &rarr;</button>
+        </div>
+        <div id="homeOdometerList" class="grid grid-cols-2 gap-2.5"></div>
+      </div>
+
+      <!-- Monthly Money & 1-Tap Receipt Capture Snapshot -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xs text-slate-400">This Month's Spend</div>
+          <div id="homeMonthSpend" class="text-xl font-bold text-white mt-0.5">RM 0.00</div>
+          <div id="homeTopCategory" class="text-[11px] text-emerald-400 mt-0.5">No expenses logged yet</div>
+        </div>
+        <button onclick="switchTab('money', true)" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-semibold flex items-center gap-1.5 transition active:scale-95">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+          </svg>
+          Paste Receipt
+        </button>
+      </div>
+
+      <!-- Unified Action Radar -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white tracking-wide">Action Radar</h2>
+          <span class="text-xs text-slate-400">Sorted by urgency</span>
+        </div>
+        <div id="homeRadarList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: WORK TASKS ==================== -->
+    <section id="tab-work" class="tab-section hidden space-y-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Add Work Task</h2>
+        <form id="workForm" onsubmit="addWorkTask(event)" class="space-y-2.5">
+          <input id="workTitle" type="text" required placeholder="e.g., Submit Q4 project deck, Call vendor..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="workDate" type="date" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+            <select id="workPriority" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+              <option value="High">High Priority</option>
+              <option value="Medium" selected>Medium Priority</option>
+              <option value="Low">Low Priority</option>
+            </select>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition active:scale-[0.99]">
+            + Add Work Reminder
+          </button>
+        </form>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Work Queue</h3>
+        <div class="flex gap-1.5 text-xs">
+          <button onclick="setWorkFilter('pending')" id="wf-pending" class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-medium">Pending</button>
+          <button onclick="setWorkFilter('completed')" id="wf-completed" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400">Done</button>
+        </div>
+      </div>
+
+      <div id="workList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 3: VEHICLES & RENEWALS ==================== -->
+    <section id="tab-vehicles" class="tab-section hidden space-y-5">
+
+      <!-- Vehicle Selector & Odometer Cards -->
+      <div id="vehicleCardsContainer" class="space-y-4"></div>
+
+      <!-- Add Dual-Trigger Maintenance Item -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h3 class="text-sm font-bold text-white">+ Add Maintenance Schedule</h3>
+        <form onsubmit="addMaintenanceItem(event)" class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <select id="maintVehicle" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white">
+              <option value="car">Car</option>
+              <option value="moto">Motorcycle</option>
+            </select>
+            <input id="maintName" type="text" required placeholder="e.g., Engine Oil, Chain & Sprocket" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Every (km)</label>
+              <input id="maintIntervalKm" type="number" required value="5000" min="500" step="500" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Or Every (months)</label>
+              <input id="maintIntervalMonths" type="number" required value="6" min="1" max="60" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition">
+            Save Maintenance Rule
+          </button>
+        </form>
+      </div>
+
+      <!-- Road Tax & Insurance Renewals -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Road Tax, Insurance & Renewals</h3>
+          <button onclick="toggleRenewalForm()" class="text-xs font-semibold text-sky-400">+ Add Renewal</button>
+        </div>
+
+        <form id="renewalForm" onsubmit="addRenewalItem(event)" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="renTitle" type="text" required placeholder="e.g., Car Road Tax" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+            <input id="renDueDate" type="date" required class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="renProvider" type="text" placeholder="Provider / Plate (optional)" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+            <input id="renAmount" type="number" step="0.01" placeholder="Est. Cost" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+          </div>
+          <button type="submit" class="w-full py-2 rounded-xl bg-sky-500 text-slate-950 font-bold text-sm">Save Renewal</button>
+        </form>
+
+        <div id="renewalsList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Service History Logbook -->
+      <div class="space-y-2.5">
+        <h3 class="text-sm font-bold text-white">Service Logbook</h3>
+        <div id="serviceLogList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: RECURRING BILLS ==================== -->
+    <section id="tab-bills" class="tab-section hidden space-y-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <h2 class="text-sm font-bold text-white">Add Recurring Bill</h2>
+        <form onsubmit="addBill(event)" class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <input id="billName" type="text" required placeholder="e.g., Unifi Home WiFi" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+            <input id="billAmount" type="number" step="0.01" required placeholder="Amount (e.g., 139.00)" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="billDueDate" type="date" required class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-sm text-white" />
+            <select id="billCycle" class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-sm text-white">
+              <option value="monthly">Monthly</option>
+              <option value="quarterly">Quarterly</option>
+              <option value="yearly">Yearly</option>
+            </select>
+            <input id="billAccount" type="text" placeholder="Acct / Ref #" class="bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-sm text-white placeholder-slate-500" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition">
+            + Save Bill Tracker
+          </button>
+        </form>
+      </div>
+
+      <div id="billsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 5: MONEY & PAYMENT AUTOMATION ==================== -->
+    <section id="tab-money" class="tab-section hidden space-y-4">
+
+      <!-- 1-TAP SMART RECEIPT PASTE PARSER (QR / BANK TRANSFER / LIVE TEXT) -->
+      <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/30 border border-emerald-500/30 rounded-2xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm font-bold text-white">Smart Receipt Paste</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">QR & Transfer</span>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">Paste DuitNow QR, TNG eWallet, GrabPay, MAE/bank SMS, or iOS Live Text from a screenshot.</p>
+          </div>
+          <button type="button" onclick="pasteFromClipboard()" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition active:scale-95">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+            </svg>
+            1-Tap Paste
+          </button>
+        </div>
+
+        <textarea id="receiptRawInput" rows="3" oninput="parseReceiptText(this.value)" placeholder="Paste payment receipt text here... e.g.&#10;DuitNow QR Payment Successful&#10;To: Shell Station Sri Petaling&#10;Amount: RM 45.00" class="w-full bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"></textarea>
+
+        <!-- Live Parsed Result Bar -->
+        <div id="parsedReceiptPreview" class="hidden bg-slate-950/90 border border-emerald-500/40 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-emerald-400 font-semibold">Auto-Detected Payment</span>
+            <button type="button" onclick="clearReceiptBox()" class="text-slate-400 hover:text-white">Clear</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs">
+            <div class="bg-slate-900 rounded-lg p-2 border border-slate-800">
+              <div class="text-slate-400 text-[10px]">Amount</div>
+              <div id="parsedAmountDisplay" class="font-bold text-white text-sm mt-0.5">RM 0.00</div>
+            </div>
+            <div class="bg-slate-900 rounded-lg p-2 border border-slate-800">
+              <div class="text-slate-400 text-[10px]">Merchant</div>
+              <div id="parsedMerchantDisplay" class="font-semibold text-white truncate mt-0.5">-</div>
+            </div>
+            <div class="bg-slate-900 rounded-lg p-2 border border-slate-800">
+              <div class="text-slate-400 text-[10px]">Category</div>
+              <div id="parsedCategoryDisplay" class="font-semibold text-sky-400 truncate mt-0.5">General</div>
+            </div>
+          </div>
+          <button type="button" onclick="saveParsedReceipt()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition active:scale-[0.99]">
+            Confirm & Save Parsed Expense
+          </button>
+        </div>
+      </div>
+
+      <!-- MANUAL / APPLE PAY PRE-FILLED EXPENSE ENTRY -->
+      <div id="manualExpenseCard" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-white">Log Expense</h2>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] text-slate-400">Currency:</span>
+            <button type="button" onclick="toggleCurrency()" id="currencyToggleBtn" class="px-2 py-0.5 rounded bg-slate-800 text-sky-400 text-xs font-bold border border-slate-700">RM</button>
+          </div>
+        </div>
+
+        <form id="expenseForm" onsubmit="addExpense(event)" class="space-y-2.5">
+          <div class="grid grid-cols-3 gap-2.5">
+            <input id="expAmount" type="number" step="0.01" required placeholder="0.00" class="col-span-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm font-bold text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+            <input id="expMerchant" type="text" required oninput="autoCategorizeInput(this.value)" placeholder="Merchant / Item (e.g., Shell RON95, Kopi)" class="col-span-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <select id="expCategory" class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+              <option value="Food & Dining">Food & Dining</option>
+              <option value="Fuel & Transport">Fuel & Transport</option>
+              <option value="Vehicle Maintenance">Vehicle Maintenance</option>
+              <option value="Bills & Utilities">Bills & Utilities</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Health">Health</option>
+              <option value="General" selected>General</option>
+            </select>
+            <input id="expDate" type="date" required class="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+          <input id="expSource" type="hidden" value="Manual" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition active:scale-[0.99]">
+            + Save Expense
+          </button>
+        </form>
+      </div>
+
+      <!-- Category Breakdown -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Category Breakdown (This Month)</h3>
+          <button onclick="exportExpensesCSV()" class="text-xs text-sky-400 font-semibold">Export CSV</button>
+        </div>
+        <div id="categoryBreakdownList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Recent Transactions -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Recent Transactions</h3>
+          <select id="expenseCategoryFilter" onchange="renderMoney()" class="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-xs text-slate-300">
+            <option value="ALL">All Categories</option>
+            <option value="Food & Dining">Food & Dining</option>
+            <option value="Fuel & Transport">Fuel & Transport</option>
+            <option value="Vehicle Maintenance">Vehicle Maintenance</option>
+            <option value="Bills & Utilities">Bills & Utilities</option>
+            <option value="Shopping">Shopping</option>
+            <option value="Health">Health</option>
+            <option value="General">General</option>
+          </select>
+        </div>
+        <div id="expenseList" class="space-y-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="bottom-nav fixed bottom-0 inset-x-0 z-30 bg-[#090d16]/95 backdrop-blur-lg border-t border-slate-800/90 px-2 pt-2">
+    <div class="max-w-xl mx-auto grid grid-cols-5 gap-1">
+      <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-sky-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+        <span class="text-[10px] font-semibold mt-0.5">Home</span>
+      </button>
+      <button onclick="switchTab('work')" id="nav-work" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path></svg>
+        <span class="text-[10px] font-semibold mt-0.5">Work</span>
+      </button>
+      <button onclick="switchTab('vehicles')" id="nav-vehicles" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+        <span class="text-[10px] font-semibold mt-0.5">Garage</span>
+      </button>
+      <button onclick="switchTab('bills')" id="nav-bills" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z"></path></svg>
+        <span class="text-[10px] font-semibold mt-0.5">Bills</span>
+      </button>
+      <button onclick="switchTab('money')" id="nav-money" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        <span class="text-[10px] font-semibold mt-0.5">Money</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODAL 1: iCLOUD DRIVE BACKUP & RESTORE VAULT ==================== -->
+  <div id="backupModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Weekly iCloud Drive Vault</h3>
+          <p class="text-xs text-slate-400">Keep a weekly snapshot safe in your Files app</p>
+        </div>
+        <button onclick="closeModal('backupModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white">&times;</button>
+      </div>
+
+      <div id="modalBackupStatusBox" class="p-3.5 rounded-2xl border text-xs space-y-1"></div>
+
+      <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3">
+        <span class="text-xs text-slate-300">Preferred Backup Day</span>
+        <select id="backupDaySelect" onchange="updateBackupDay(this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white">
+          <option value="Sunday">Sunday</option>
+          <option value="Monday">Monday</option>
+          <option value="Friday">Friday</option>
+          <option value="Saturday">Saturday</option>
+        </select>
+      </div>
+
+      <button onclick="downloadICloudBackup()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+        Download Full JSON Backup (for iCloud Drive)
+      </button>
+
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 text-[11px] text-slate-400 space-y-1">
+        <div class="font-semibold text-slate-200">How to save to iCloud Drive on iPhone 15:</div>
+        <div>1. Tap <span class="text-emerald-400 font-semibold">Download Full JSON Backup</span> above.</div>
+        <div>2. Tap the Safari Downloads arrow &rarr; <span class="text-white">Share</span> &rarr; <span class="text-white">Save to Files</span>.</div>
+        <div>3. Choose <span class="text-sky-400">iCloud Drive &rsaquo; ALAN Backups</span>.</div>
+      </div>
+
+      <div class="border-t border-slate-800 pt-3 space-y-2.5">
+        <div class="text-xs font-bold text-white">Restore from iCloud Backup (.json)</div>
+        <input type="file" id="restoreFileInput" accept=".json,application/json" onchange="previewRestoreFile(event)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-sky-400 hover:file:bg-slate-700" />
+        <div id="restorePreviewBox" class="hidden bg-slate-950 border border-sky-500/30 rounded-xl p-3 text-xs space-y-2">
+          <div id="restorePreviewText" class="text-slate-300"></div>
+          <button onclick="confirmRestoreBackup()" class="w-full py-2 rounded-lg bg-sky-500 text-slate-950 font-bold text-xs">Confirm & Restore Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: iPHONE 15 PWA & APPLE PAY SHORTCUT GUIDE ==================== -->
+  <div id="setupModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">iPhone 15 & Apple Pay Automation</h3>
+        <button onclick="closeModal('setupModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-400 hover:text-white">&times;</button>
+      </div>
+
+      <!-- Sub-tabs inside Setup Modal -->
+      <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button onclick="switchSetupPane('applepay')" id="sp-btn-applepay" class="py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950">Apple Pay Auto-Log</button>
+        <button onclick="switchSetupPane('homescreen')" id="sp-btn-homescreen" class="py-1.5 rounded-lg text-xs font-bold text-slate-400">Home Screen Install</button>
+      </div>
+
+      <!-- Pane A: Apple Pay Shortcut Setup -->
+      <div id="sp-pane-applepay" class="space-y-3 text-xs text-slate-300">
+        <p class="text-slate-400">Automatically send every Apple Pay tap on your iPhone 15 straight into ALAN's expense tracker using iOS Shortcuts:</p>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="font-bold text-white">Step 1: Create Transaction Automation</div>
+          <div>1. Open the Apple <span class="text-sky-400 font-semibold">Shortcuts</span> app &rarr; <span class="text-white">Automation</span> tab &rarr; <span class="text-white">+</span>.</div>
+          <div>2. Choose <span class="text-emerald-400 font-semibold">Transaction</span> (Apple Pay) &rarr; select your cards &rarr; choose <span class="text-white">Run Immediately</span>.</div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div class="font-bold text-white">Step 2: Add "Open URLs" Action</div>
+          <div>Add the <span class="text-sky-400 font-semibold">Open URLs</span> action and paste your hosted ALAN link with parameters:</div>
+          <code id="shortcutUrlTemplate" class="block bg-slate-900 text-emerald-300 p-2 rounded-lg text-[11px] break-all border border-slate-800">
+            https://YOUR-ALAN-URL/?amount=[Amount]&amp;merchant=[Merchant]&amp;autosave=1
+          </code>
+          <p class="text-[11px] text-slate-400">Tap <span class="text-white">[Amount]</span> and <span class="text-white">[Merchant]</span> from Shortcut's variable bar above the keyboard. Remove <code class="text-slate-300">&amp;autosave=1</code> if you prefer to review before saving.</p>
+        </div>
+
+        <button onclick="simulateApplePayTrigger()" class="w-full py-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-bold text-xs transition">
+          Test Apple Pay Trigger Now (Demo: RM 18.50 at Shell)
+        </button>
+      </div>
+
+      <!-- Pane B: Home Screen PWA Setup -->
+      <div id="sp-pane-homescreen" class="hidden space-y-3 text-xs text-slate-300">
+        <p class="text-slate-400">Install ALAN as a full-screen iPhone 15 app with zero 7-day Xcode expiration:</p>
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div>1. Open your hosted ALAN URL in <span class="text-sky-400 font-semibold">Safari</span> on your iPhone 15.</div>
+          <div>2. Tap the <span class="text-white font-semibold">Share</span> icon at the bottom of Safari.</div>
+          <div>3. Scroll down and tap <span class="text-emerald-400 font-semibold">Add to Home Screen</span>.</div>
+          <div>4. Launch <span class="text-white font-semibold">ALAN</span> from your Home Screen like any native app.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: LOG VEHICLE SERVICE ==================== -->
+  <div id="serviceModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-5 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <h3 id="serviceModalTitle" class="text-base font-bold text-white">Log Completed Service</h3>
+        <button onclick="closeModal('serviceModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-400">&times;</button>
+      </div>
+      <form onsubmit="submitServiceLog(event)" class="space-y-2.5">
+        <input type="hidden" id="srvMaintId" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Odometer at Service (km)</label>
+            <input id="srvKm" type="number" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Service Date</label>
+            <input id="srvDate" type="date" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Workshop / Notes</label>
+            <input id="srvWorkshop" type="text" placeholder="e.g., Perodua SC / Ah Boy Motor" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">Total Cost</label>
+            <input id="srvCost" type="number" step="0.01" placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-300 pt-1">
+          <input id="srvLogToMoney" type="checkbox" checked class="rounded bg-slate-950 border-slate-700 text-sky-500" />
+          Also log cost into Money Tracker (Vehicle Maintenance)
+        </label>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">
+          Save Service & Reset Interval
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'alan_pwa_state_v2';
+    const todayISO = () => new Date().toISOString().split('T')[0];
+
+    function addDaysISO(dateStr, days) {
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      return d.toISOString().split('T')[0];
+    }
+
+    function addMonthsISO(dateStr, months) {
+      const d = new Date(dateStr + 'T00:00:00');
+      d.setMonth(d.getMonth() + months);
+      return d.toISOString().split('T')[0];
+    }
+
+    function diffDaysFromToday(dateStr) {
+      const t = new Date(todayISO() + 'T00:00:00');
+      const target = new Date(dateStr + 'T00:00:00');
+      return Math.round((target - t) / (1000 * 60 * 60 * 24));
+    }
+
+    const defaultState = {
+      currency: 'RM',
+      backup: {
+        lastBackupAt: null,
+        preferredDay: 'Sunday'
+      },
+      workTasks: [
+        { id: 'w1', title: 'Review weekly project sprint & emails', dueDate: todayISO(), priority: 'High', completed: false },
+        { id: 'w2', title: 'Prepare monthly operations report', dueDate: addDaysISO(todayISO(), 3), priority: 'Medium', completed: false }
+      ],
+      vehicles: {
+        car: { id: 'car', name: 'Daily Car', odometer: 48200 },
+        moto: { id: 'moto', name: 'Motorcycle', odometer: 14650 }
+      },
+      maintenance: [
+        { id: 'm1', vehicleId: 'car', name: 'Engine Oil & Filter', intervalKm: 10000, intervalMonths: 6, lastKm: 40500, lastDate: addDaysISO(todayISO(), -145) },
+        { id: 'm2', vehicleId: 'car', name: 'Tyre Rotation & Alignment', intervalKm: 15000, intervalMonths: 12, lastKm: 38000, lastDate: addDaysISO(todayISO(), -210) },
+        { id: 'm3', vehicleId: 'moto', name: 'Motorcycle Engine Oil', intervalKm: 3000, intervalMonths: 3, lastKm: 12100, lastDate: addDaysISO(todayISO(), -75) },
+        { id: 'm4', vehicleId: 'moto', name: 'Chain Lube & Tension Check', intervalKm: 1000, intervalMonths: 1, lastKm: 13850, lastDate: addDaysISO(todayISO(), -22) }
+      ],
+      serviceLogs: [
+        { id: 'sl1', vehicleName: 'Daily Car', serviceName: 'Engine Oil & Filter', km: 40500, date: addDaysISO(todayISO(), -145), workshop: 'Authorized Service Center', cost: 260 }
+      ],
+      renewals: [
+        { id: 'r1', title: 'Car Road Tax & Insurance', provider: 'Allianz Comprehensive', dueDate: addDaysISO(todayISO(), 19), amount: 1180 },
+        { id: 'r2', title: 'Motorcycle Road Tax & Insurance', provider: 'Etiqa Takaful', dueDate: addDaysISO(todayISO(), 42), amount: 240 }
+      ],
+      bills: [
+        { id: 'b1', name: 'Home WiFi (Unifi)', amount: 139.00, dueDate: addDaysISO(todayISO(), 2), cycle: 'monthly', account: '1029384756' },
+        { id: 'b2', name: 'Electricity (TNB)', amount: 95.50, dueDate: addDaysISO(todayISO(), 9), cycle: 'monthly', account: '220049182736' }
+      ],
+      expenses: [
+        { id: 'e1', amount: 45.00, merchant: 'Shell RON95', category: 'Fuel & Transport', date: todayISO(), source: 'Manual' },
+        { id: 'e2', amount: 14.50, merchant: 'Kopi & Nasi Lemak', category: 'Food & Dining', date: todayISO(), source: 'Manual' }
+      ]
+    };
+
+    let state = loadState();
+    let workFilter = 'pending';
+    let pendingRestoreData = null;
+    let currentParsedReceipt = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(defaultState), ...parsed };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function formatMoney(val) {
+      const num = Number(val) || 0;
+      return `${state.currency} ${num.toFixed(2)}`;
+    }
+
+    function toggleCurrency() {
+      state.currency = state.currency === 'RM' ? '$' : 'RM';
+      saveState();
+    }
+
+    // ==================== SMART CATEGORY ENGINE ====================
+    function detectCategory(text) {
+      const t = (text || '').toLowerCase();
+      if (/shell|petronas|petron|caltex|bhp|ron95|ron97|diesel|fuel|petrol|parking|tng|touch\s*n\s*go|grab|toll|plus|lrt|mrt|ktm|rapidkl|uber/.test(t)) {
+        return 'Fuel & Transport';
+      }
+      if (/workshop|tyre|tire|oil|service|brake|battery|chain|sprocket|alignment|balancing|perodua|proton|honda|yamaha|mechanic/.test(t)) {
+        return 'Vehicle Maintenance';
+      }
+      if (/unifi|maxis|celcom|digi|umobile|time|wifi|internet|tnb|electric|syabas|air selangor|water|bill|indah water|astro|netflix|icloud/.test(t)) {
+        return 'Bills & Utilities';
+      }
+      if (/kopi|coffee|starbucks|zus|tealive|mamak|nasi|burger|mcd|kfc|restaurant|cafe|foodpanda|grabfood|lunch|dinner|breakfast|bakery|sushi/.test(t)) {
+        return 'Food & Dining';
+      }
+      if (/shopee|lazada|watsons|guardian|mr\s*diy|ikea|uniqlo|mall|store|mart|99\s*speedmart|jaya grocer|aeon/.test(t)) {
+        return 'Shopping';
+      }
+      if (/clinic|klinik|pharmacy|farmasi|hospital|dental|doctor|medical|health/.test(t)) {
+        return 'Health';
+      }
+      return 'General';
+    }
+
+    function autoCategorizeInput(val) {
+      const cat = detectCategory(val);
+      document.getElementById('expCategory').value = cat;
+    }
+
+    // ==================== APPLE PAY URL PARAMETER CAPTURE ====================
+    function handleIncomingUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const rawAmount = params.get('amount') || params.get('amt');
+      const rawMerchant = params.get('merchant') || params.get('payee') || params.get('name') || params.get('title');
+      const rawCategory = params.get('category');
+      const autoSave = params.get('autosave') === '1' || params.get('auto') === '1';
+
+      if (!rawAmount && !rawMerchant) return;
+
+      // Clean numeric amount (strips "RM", "$", commas, spaces)
+      const cleanedAmount = parseFloat(String(rawAmount || '0').replace(/[^0-9.]/g, ''));
+      const merchant = (rawMerchant || 'Apple Pay Purchase').trim();
+      const category = rawCategory || detectCategory(merchant);
+
+      // Clean URL immediately so refreshing Safari never duplicates the entry
+      try {
+        const cleanUrl = window.location.pathname + window.location.hash;
+        window.history.replaceState({}, document.title, cleanUrl);
+      } catch (e) {}
+
+      switchTab('money');
+
+      if (autoSave && cleanedAmount > 0) {
+        const newExp = {
+          id: 'e' + Date.now(),
+          amount: cleanedAmount,
+          merchant,
+          category,
+          date: todayISO(),
+          source: 'Apple Pay'
+        };
+        state.expenses.unshift(newExp);
+        saveState();
+        showBanner(
+          `<strong>Apple Pay Auto-Logged:</strong> ${formatMoney(cleanedAmount)} at <strong>${escapeHtml(merchant)}</strong> (${category})`,
+          'emerald',
+          `<button onclick="undoExpense('${newExp.id}')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-rose-300 font-bold text-xs border border-rose-500/30">Undo</button>`
+        );
+      } else {
+        // Pre-fill form for 1-tap confirmation
+        if (cleanedAmount > 0) document.getElementById('expAmount').value = cleanedAmount.toFixed(2);
+        document.getElementById('expMerchant').value = merchant;
+        document.getElementById('expCategory').value = category;
+        document.getElementById('expDate').value = todayISO();
+        document.getElementById('expSource').value = 'Apple Pay';
+
+        const card = document.getElementById('manualExpenseCard');
+        card.classList.add('ring-2', 'ring-sky-400');
+        setTimeout(() => card.classList.remove('ring-2', 'ring-sky-400'), 4000);
+
+        showBanner(
+          `<strong>Apple Pay Detected:</strong> ${cleanedAmount > 0 ? formatMoney(cleanedAmount) : ''} at <strong>${escapeHtml(merchant)}</strong>. Tap Save Expense below to confirm.`,
+          'sky'
+        );
+      }
+    }
+
+    function simulateApplePayTrigger() {
+      closeModal('setupModal');
+      const simulatedUrl = `${window.location.pathname}?amount=18.50&merchant=Shell%20Station&autosave=1`;
+      window.history.replaceState({}, document.title, simulatedUrl);
+      handleIncomingUrlParams();
+    }
+
+    function undoExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState();
+      hideBanner();
+    }
+
+    function showBanner(htmlMessage, tone = 'sky', rightActionHtml = '') {
+      const box = document.getElementById('globalBannerContainer');
+      const toneClasses = tone === 'emerald'
+        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200'
+        : 'bg-sky-500/15 border-sky-500/40 text-sky-200';
+
+      box.innerHTML = `
+        <div class="${toneClasses} border rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+          <div class="leading-relaxed">${htmlMessage}</div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${rightActionHtml}
+            <button onclick="hideBanner()" class="p-1 text-slate-400 hover:text-white text-base leading-none">&times;</button>
+          </div>
+        </div>
+      `;
+      box.classList.remove('hidden');
+    }
+
+    function hideBanner() {
+      document.getElementById('globalBannerContainer').classList.add('hidden');
+    }
+
+    // ==================== 1-TAP SMART RECEIPT PASTE PARSER ====================
+    async function pasteFromClipboard() {
+      const textarea = document.getElementById('receiptRawInput');
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const text = await navigator.clipboard.readText();
+          if (text && text.trim()) {
+            textarea.value = text.trim();
+            parseReceiptText(text.trim());
+            return;
+          }
+        }
+      } catch (err) {
+        // Fallback to manual paste focus on iOS if clipboard prompt is denied
+      }
+      textarea.focus();
+      textarea.placeholder = 'Tap inside this box and tap "Paste" from your iPhone menu...';
+    }
+
+    function parseReceiptText(rawText) {
+      const previewBox = document.getElementById('parsedReceiptPreview');
+      const text = (rawText || '').trim();
+      if (!text) {
+        previewBox.classList.add('hidden');
+        currentParsedReceipt = null;
+        return;
+      }
+
+      // 1. Extract Amount (prioritizes explicit currency or Amount/Total labels)
+      let amount = 0;
+      const labeledAmountMatch = text.match(/(?:total|amount|paid|payment|duitnow|rm|myr|\$)\s*[:\-]?\s*(?:rm|myr|\$)?\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})|[0-9]+(?:\.[0-9]{1,2}))/i);
+      const currencyDecimalMatch = text.match(/(?:rm|myr|\$)\s*([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2}|[0-9]+\.[0-9]{2})/i);
+      const anyDecimalMatch = text.match(/\b([0-9]{1,3}(?:,[0-9]{3})*\.[0-9]{2}|[0-9]+\.[0-9]{2})\b/);
+
+      const rawNumStr = (labeledAmountMatch && labeledAmountMatch[1])
+        || (currencyDecimalMatch && currencyDecimalMatch[1])
+        || (anyDecimalMatch && anyDecimalMatch[1])
+        || '0';
+      amount = parseFloat(rawNumStr.replace(/,/g, '')) || 0;
+
+      // 2. Extract Merchant / Recipient
+      let merchant = '';
+      const toLineMatch = text.match(/(?:to|merchant|paid\s*to|recipient|beneficiary|payee)\s*[:\-]\s*([^\n\r]+)/i);
+      if (toLineMatch && toLineMatch[1]) {
+        merchant = toLineMatch[1].trim();
+      } else {
+        // Pick first meaningful non-status, non-number line
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const candidate = lines.find(l =>
+          l.length >= 3 &&
+          !/^(duitnow|payment|successful|completed|receipt|transaction|ref|reference|date|time|amount|total|rm|myr|\$)/i.test(l) &&
+          !/^[0-9\s\-/:.]+$/.test(l)
+        );
+        merchant = candidate || 'QR / Bank Transfer';
+      }
+      merchant = merchant.replace(/\s{2,}/g, ' ').slice(0, 48);
+
+      // 3. Extract Date if present (YYYY-MM-DD or DD/MM/YYYY)
+      let detectedDate = todayISO();
+      const isoDateMatch = text.match(/\b(20[2-3][0-9])[-/](0[1-9]|1[0-2])[-/](0[1-9]|[12][0-9]|3[01])\b/);
+      const dmyDateMatch = text.match(/\b(0[1-9]|[12][0-9]|3[01])[-/](0[1-9]|1[0-2])[-/](20[2-3][0-9])\b/);
+      if (isoDateMatch) {
+        detectedDate = `${isoDateMatch[1]}-${isoDateMatch[2]}-${isoDateMatch[3]}`;
+      } else if (dmyDateMatch) {
+        detectedDate = `${dmyDateMatch[3]}-${dmyDateMatch[2]}-${dmyDateMatch[1]}`;
+      }
+
+      // 4. Auto-Categorize
+      const category = detectCategory(`${merchant} ${text}`);
+
+      currentParsedReceipt = { amount, merchant, category, date: detectedDate };
+
+      document.getElementById('parsedAmountDisplay').textContent = formatMoney(amount);
+      document.getElementById('parsedMerchantDisplay').textContent = merchant;
+      document.getElementById('parsedCategoryDisplay').textContent = category;
+      previewBox.classList.remove('hidden');
+    }
+
+    function saveParsedReceipt() {
+      if (!currentParsedReceipt) return;
+      if (currentParsedReceipt.amount <= 0) {
+        // Move to manual box if amount wasn't readable
+        document.getElementById('expMerchant').value = currentParsedReceipt.merchant;
+        document.getElementById('expCategory').value = currentParsedReceipt.category;
+        document.getElementById('expAmount').focus();
+        return;
+      }
+
+      state.expenses.unshift({
+        id: 'e' + Date.now(),
+        amount: currentParsedReceipt.amount,
+        merchant: currentParsedReceipt.merchant,
+        category: currentParsedReceipt.category,
+        date: currentParsedReceipt.date,
+        source: 'Receipt Paste'
+      });
+
+      clearReceiptBox();
+      saveState();
+      showBanner(
+        `<strong>Saved from Receipt:</strong> ${formatMoney(state.expenses[0].amount)} — ${escapeHtml(state.expenses[0].merchant)} (${state.expenses[0].category})`,
+        'emerald'
+      );
+    }
+
+    function clearReceiptBox() {
+      document.getElementById('receiptRawInput').value = '';
+      document.getElementById('parsedReceiptPreview').classList.add('hidden');
+      currentParsedReceipt = null;
+    }
+
+    // ==================== WEEKLY iCLOUD DRIVE BACKUP ENGINE ====================
+    function getBackupStatus() {
+      if (!state.backup.lastBackupAt) {
+        return { isDue: true, daysSince: null, label: 'Backup Due' };
+      }
+      const last = new Date(state.backup.lastBackupAt);
+      const diffMs = Date.now() - last.getTime();
+      const daysSince = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const isDue = daysSince >= 7;
+      return {
+        isDue,
+        daysSince,
+        label: isDue ? `Backup Due (${daysSince}d)` : `iCloud Safe • ${daysSince === 0 ? 'Today' : daysSince + 'd ago'}`
+      };
+    }
+
+    function updateBackupDay(day) {
+      state.backup.preferredDay = day;
+      saveState();
+    }
+
+    function downloadICloudBackup() {
+      state.backup.lastBackupAt = new Date().toISOString();
+      saveState();
+
+      const payload = {
+        app: 'A.L.A.N.',
+        exportedAt: state.backup.lastBackupAt,
+        data: state
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ALAN-backup-${todayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function previewRestoreFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const candidate = parsed.data ? parsed.data : parsed;
+          if (!candidate.workTasks || !candidate.vehicles || !candidate.expenses) {
+            throw new Error('Invalid ALAN backup structure');
+          }
+          pendingRestoreData = candidate;
+          const preview = document.getElementById('restorePreviewBox');
+          document.getElementById('restorePreviewText').innerHTML = `
+            <strong>Valid Backup Found:</strong><br/>
+            Tasks: ${candidate.workTasks.length} &bull; Maintenance Rules: ${candidate.maintenance?.length || 0} &bull; Bills: ${candidate.bills?.length || 0} &bull; Expenses: ${candidate.expenses.length}
+          `;
+          preview.classList.remove('hidden');
+        } catch (err) {
+          alert('Could not read this file. Please select a valid ALAN JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function confirmRestoreBackup() {
+      if (!pendingRestoreData) return;
+      state = { ...structuredClone(defaultState), ...pendingRestoreData };
+      pendingRestoreData = null;
+      document.getElementById('restorePreviewBox').classList.add('hidden');
+      document.getElementById('restoreFileInput').value = '';
+      saveState();
+      closeModal('backupModal');
+      showBanner('<strong>Backup Restored:</strong> All your tasks, vehicles, bills, and expenses are back.', 'emerald');
+    }
+
+    // ==================== WORK TASKS ====================
+    function addWorkTask(e) {
+      e.preventDefault();
+      const title = document.getElementById('workTitle').value.trim();
+      const dueDate = document.getElementById('workDate').value;
+      const priority = document.getElementById('workPriority').value;
+      if (!title || !dueDate) return;
+
+      state.workTasks.unshift({
+        id: 'w' + Date.now(),
+        title,
+        dueDate,
+        priority,
+        completed: false
+      });
+      document.getElementById('workTitle').value = '';
+      saveState();
+    }
+
+    function toggleWorkComplete(id) {
+      const task = state.workTasks.find(t => t.id === id);
+      if (task) task.completed = !task.completed;
+      saveState();
+    }
+
+    function snoozeWorkTomorrow(id) {
+      const task = state.workTasks.find(t => t.id === id);
+      if (task) task.dueDate = addDaysISO(todayISO(), 1);
+      saveState();
+    }
+
+    function deleteWorkTask(id) {
+      state.workTasks = state.workTasks.filter(t => t.id !== id);
+      saveState();
+    }
+
+    function setWorkFilter(filter) {
+      workFilter = filter;
+      document.getElementById('wf-pending').className = filter === 'pending'
+        ? 'px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-medium'
+        : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400';
+      document.getElementById('wf-completed').className = filter === 'completed'
+        ? 'px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 font-medium'
+        : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-400';
+      renderWork();
+    }
+
+    // ==================== VEHICLES, MAINTENANCE & RENEWALS ====================
+    function bumpOdometer(vehicleId, delta) {
+      const v = state.vehicles[vehicleId];
+      if (!v) return;
+      v.odometer = Math.max(0, Number(v.odometer) + delta);
+      saveState();
+    }
+
+    function setOdometerPrompt(vehicleId) {
+      const v = state.vehicles[vehicleId];
+      if (!v) return;
+      const input = prompt(`Enter current odometer (km) for ${v.name}:`, v.odometer);
+      if (input !== null && !isNaN(Number(input)) && Number(input) >= 0) {
+        v.odometer = Math.round(Number(input));
+        saveState();
+      }
+    }
+
+    function evaluateMaintenance(item) {
+      const vehicle = state.vehicles[item.vehicleId];
+      const currentKm = vehicle ? Number(vehicle.odometer) : 0;
+      const dueKm = Number(item.lastKm) + Number(item.intervalKm);
+      const kmUsed = Math.max(0, currentKm - Number(item.lastKm));
+      const kmPct = Math.min(120, Math.round((kmUsed / item.intervalKm) * 100));
+      const kmLeft = dueKm - currentKm;
+
+      const dueDate = addMonthsISO(item.lastDate, Number(item.intervalMonths));
+      const totalDays = Math.max(1, Math.round((new Date(dueDate + 'T00:00:00') - new Date(item.lastDate + 'T00:00:00')) / 86400000));
+      const daysLeft = diffDaysFromToday(dueDate);
+      const daysUsed = Math.max(0, totalDays - daysLeft);
+      const timePct = Math.min(120, Math.round((daysUsed / totalDays) * 100));
+
+      const maxPct = Math.max(kmPct, timePct);
+      const isOverdue = kmLeft <= 0 || daysLeft < 0;
+      const isDueSoon = !isOverdue && (maxPct >= 80 || kmLeft <= 500 || daysLeft <= 14);
+
+      return { vehicle, currentKm, dueKm, kmLeft, dueDate, daysLeft, maxPct, isOverdue, isDueSoon };
+    }
+
+    function addMaintenanceItem(e) {
+      e.preventDefault();
+      const vehicleId = document.getElementById('maintVehicle').value;
+      const name = document.getElementById('maintName').value.trim();
+      const intervalKm = Number(document.getElementById('maintIntervalKm').value);
+      const intervalMonths = Number(document.getElementById('maintIntervalMonths').value);
+      const currentKm = state.vehicles[vehicleId].odometer;
+
+      state.maintenance.push({
+        id: 'm' + Date.now(),
+        vehicleId,
+        name,
+        intervalKm,
+        intervalMonths,
+        lastKm: currentKm,
+        lastDate: todayISO()
+      });
+      document.getElementById('maintName').value = '';
+      saveState();
+    }
+
+    function openServiceModal(maintId) {
+      const item = state.maintenance.find(m => m.id === maintId);
+      if (!item) return;
+      const vehicle = state.vehicles[item.vehicleId];
+      document.getElementById('srvMaintId').value = maintId;
+      document.getElementById('serviceModalTitle').textContent = `Log: ${item.name} (${vehicle.name})`;
+      document.getElementById('srvKm').value = vehicle.odometer;
+      document.getElementById('srvDate').value = todayISO();
+      document.getElementById('srvWorkshop').value = '';
+      document.getElementById('srvCost').value = '';
+      openModal('serviceModal');
+    }
+
+    function submitServiceLog(e) {
+      e.preventDefault();
+      const maintId = document.getElementById('srvMaintId').value;
+      const km = Number(document.getElementById('srvKm').value);
+      const date = document.getElementById('srvDate').value;
+      const workshop = document.getElementById('srvWorkshop').value.trim() || 'Workshop';
+      const cost = Number(document.getElementById('srvCost').value) || 0;
+      const logToMoney = document.getElementById('srvLogToMoney').checked;
+
+      const item = state.maintenance.find(m => m.id === maintId);
+      if (!item) return;
+      const vehicle = state.vehicles[item.vehicleId];
+
+      item.lastKm = km;
+      item.lastDate = date;
+      if (km > vehicle.odometer) vehicle.odometer = km;
+
+      state.serviceLogs.unshift({
+        id: 'sl' + Date.now(),
+        vehicleName: vehicle.name,
+        serviceName: item.name,
+        km,
+        date,
+        workshop,
+        cost
+      });
+
+      if (logToMoney && cost > 0) {
+        state.expenses.unshift({
+          id: 'e' + Date.now(),
+          amount: cost,
+          merchant: `${vehicle.name}: ${item.name} (${workshop})`,
+          category: 'Vehicle Maintenance',
+          date,
+          source: 'Garage Log'
+        });
+      }
+
+      closeModal('serviceModal');
+      saveState();
+    }
+
+    function toggleRenewalForm() {
+      document.getElementById('renewalForm').classList.toggle('hidden');
+    }
+
+    function addRenewalItem(e) {
+      e.preventDefault();
+      const title = document.getElementById('renTitle').value.trim();
+      const dueDate = document.getElementById('renDueDate').value;
+      const provider = document.getElementById('renProvider').value.trim();
+      const amount = Number(document.getElementById('renAmount').value) || 0;
+
+      state.renewals.push({
+        id: 'r' + Date.now(),
+        title,
+        provider,
+        dueDate,
+        amount
+      });
+      document.getElementById('renewalForm').reset();
+      document.getElementById('renewalForm').classList.add('hidden');
+      saveState();
+    }
+
+    function renewPlusOneYear(id) {
+      const r = state.renewals.find(item => item.id === id);
+      if (!r) return;
+      r.dueDate = addMonthsISO(r.dueDate, 12);
+      if (r.amount > 0) {
+        state.expenses.unshift({
+          id: 'e' + Date.now(),
+          amount: r.amount,
+          merchant: r.title,
+          category: 'Vehicle Maintenance',
+          date: todayISO(),
+          source: 'Renewal'
+        });
+      }
+      saveState();
+    }
+
+    // ==================== RECURRING BILLS ====================
+    function addBill(e) {
+      e.preventDefault();
+      const name = document.getElementById('billName').value.trim();
+      const amount = Number(document.getElementById('billAmount').value);
+      const dueDate = document.getElementById('billDueDate').value;
+      const cycle = document.getElementById('billCycle').value;
+      const account = document.getElementById('billAccount').value.trim();
+
+      state.bills.push({
+        id: 'b' + Date.now(),
+        name,
+        amount,
+        dueDate,
+        cycle,
+        account
+      });
+      e.target.reset();
+      document.getElementById('billDueDate').value = todayISO();
+      saveState();
+    }
+
+    function copyAccountNumber(acct, btnId) {
+      if (!acct) return;
+      navigator.clipboard?.writeText(acct);
+      const btn = document.getElementById(btnId);
+      if (btn) {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = orig; }, 1500);
+      }
+    }
+
+    function markBillPaid(id) {
+      const bill = state.bills.find(b => b.id === id);
+      if (!bill) return;
+
+      state.expenses.unshift({
+        id: 'e' + Date.now(),
+        amount: bill.amount,
+        merchant: bill.name,
+        category: 'Bills & Utilities',
+        date: todayISO(),
+        source: 'Bill Paid'
+      });
+
+      const monthsToAdd = bill.cycle === 'yearly' ? 12 : bill.cycle === 'quarterly' ? 3 : 1;
+      bill.dueDate = addMonthsISO(bill.dueDate, monthsToAdd);
+      saveState();
+    }
+
+    // ==================== EXPENSES ====================
+    function addExpense(e) {
+      e.preventDefault();
+      const amount = Number(document.getElementById('expAmount').value);
+      const merchant = document.getElementById('expMerchant').value.trim();
+      const category = document.getElementById('expCategory').value;
+      const date = document.getElementById('expDate').value || todayISO();
+      const source = document.getElementById('expSource').value || 'Manual';
+      if (amount <= 0 || !merchant) return;
+
+      state.expenses.unshift({
+        id: 'e' + Date.now(),
+        amount,
+        merchant,
+        category,
+        date,
+        source
+      });
+
+      document.getElementById('expAmount').value = '';
+      document.getElementById('expMerchant').value = '';
+      document.getElementById('expSource').value = 'Manual';
+      hideBanner();
+      saveState();
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState();
+    }
+
+    function exportExpensesCSV() {
+      const rows = [['Date', 'Merchant', 'Category', 'Amount', 'Source']];
+      state.expenses.forEach(e => {
+        rows.push([e.date, `"${e.merchant.replace(/"/g, '""')}"`, e.category, e.amount.toFixed(2), e.source || 'Manual']);
+      });
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ALAN-expenses-${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // ==================== RENDERING ====================
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function renderBackupUI() {
+      const status = getBackupStatus();
+      const pill = document.getElementById('headerBackupPill');
+      const dot = document.getElementById('headerBackupDot');
+      const text = document.getElementById('headerBackupText');
+      const homeCard = document.getElementById('homeBackupCard');
+      const modalBox = document.getElementById('modalBackupStatusBox');
+
+      if (status.isDue) {
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/40 animate-pulse';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = status.label;
+
+        homeCard.innerHTML = `
+          <div class="bg-amber-500/10 border border-amber-500/35 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-amber-300">Weekly iCloud Drive Backup Due</div>
+              <div class="text-[11px] text-slate-300 mt-0.5">Save a JSON snapshot to your iPhone Files app so you never lose data.</div>
+            </div>
+            <button onclick="openModal('backupModal')" class="shrink-0 px-3 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">
+              Backup Now
+            </button>
+          </div>
+        `;
+        modalBox.className = 'p-3.5 rounded-2xl border bg-amber-500/10 border-amber-500/35 text-amber-200 text-xs space-y-1';
+        modalBox.innerHTML = `<strong>Action Needed:</strong> ${status.daysSince === null ? 'No backup created yet.' : `Last backup was ${status.daysSince} days ago.`}`;
+      } else {
+        pill.className = 'flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium border bg-emerald-500/10 text-emerald-300 border-emerald-500/30';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = status.label;
+
+        homeCard.innerHTML = `
+          <div onclick="openModal('backupModal')" class="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl px-3.5 py-2.5 flex items-center justify-between cursor-pointer">
+            <div class="flex items-center gap-2 text-xs text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span>iCloud Backup Shield Active (${7 - status.daysSince}d left in cycle)</span>
+            </div>
+            <span class="text-[11px] text-slate-400">Vault &rsaquo;</span>
+          </div>
+        `;
+        modalBox.className = 'p-3.5 rounded-2xl border bg-emerald-500/10 border-emerald-500/30 text-emerald-200 text-xs space-y-1';
+        modalBox.innerHTML = `<strong>Protected:</strong> Backed up ${status.daysSince === 0 ? 'today' : status.daysSince + ' days ago'}. Next weekly check in ${7 - status.daysSince} days.`;
+      }
+      document.getElementById('backupDaySelect').value = state.backup.preferredDay || 'Sunday';
+    }
+
+    function renderHome() {
+      renderBackupUI();
+
+      // Build unified radar items
+      const radar = [];
+
+      state.workTasks.filter(t => !t.completed).forEach(t => {
+        const d = diffDaysFromToday(t.dueDate);
+        radar.push({
+          type: 'Work',
+          badgeColor: 'bg-indigo-500/20 text-indigo-300',
+          title: t.title,
+          sub: `${t.priority} Priority • Due ${t.dueDate}`,
+          days: d,
+          actionHtml: `<button onclick="toggleWorkComplete('${t.id}')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-semibold">Done</button>`
+        });
+      });
+
+      state.maintenance.forEach(m => {
+        const ev = evaluateMaintenance(m);
+        if (ev.isOverdue || ev.isDueSoon) {
+          radar.push({
+            type: ev.vehicle.name,
+            badgeColor: 'bg-sky-500/20 text-sky-300',
+            title: m.name,
+            sub: `${ev.kmLeft <= 0 ? Math.abs(ev.kmLeft) + ' km overdue' : ev.kmLeft + ' km left'} • ${ev.daysLeft < 0 ? Math.abs(ev.daysLeft) + 'd overdue' : ev.daysLeft + 'd left'}`,
+            days: ev.isOverdue ? -1 : Math.min(ev.daysLeft, 7),
+            actionHtml: `<button onclick="openServiceModal('${m.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Log Service</button>`
+          });
+        }
+      });
+
+      state.renewals.forEach(r => {
+        const d = diffDaysFromToday(r.dueDate);
+        if (d <= 30) {
+          radar.push({
+            type: 'Renewal',
+            badgeColor: 'bg-purple-500/20 text-purple-300',
+            title: r.title,
+            sub: `${r.provider ? r.provider + ' • ' : ''}Due ${r.dueDate}`,
+            days: d,
+            actionHtml: `<button onclick="renewPlusOneYear('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-semibold">Renew +1Y</button>`
+          });
+        }
+      });
+
+      state.bills.forEach(b => {
+        const d = diffDaysFromToday(b.dueDate);
+        if (d <= 14) {
+          radar.push({
+            type: 'Bill',
+            badgeColor: 'bg-amber-500/20 text-amber-300',
+            title: `${b.name} (${formatMoney(b.amount)})`,
+            sub: `Due ${b.dueDate}${b.account ? ' • Acct ' + b.account : ''}`,
+            days: d,
+            actionHtml: `<button onclick="markBillPaid('${b.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-semibold">Mark Paid</button>`
+          });
+        }
+      });
+
+      radar.sort((a, b) => a.days - b.days);
+
+      const overdueCount = radar.filter(i => i.days < 0).length;
+      const todayCount = radar.filter(i => i.days === 0).length;
+      const upcomingCount = radar.filter(i => i.days > 0 && i.days <= 14).length;
+
+      document.getElementById('statOverdue').textContent = overdueCount;
+      document.getElementById('statToday').textContent = todayCount;
+      document.getElementById('statUpcoming').textContent = upcomingCount;
+
+      // Quick odometer cards
+      document.getElementById('homeOdometerList').innerHTML = Object.values(state.vehicles).map(v => `
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">${escapeHtml(v.name)}</span>
+            <button onclick="setOdometerPrompt('${v.id}')" class="text-[11px] text-sky-400">Edit</button>
+          </div>
+          <div class="text-base font-extrabold text-white mt-0.5">${Number(v.odometer).toLocaleString()} <span class="text-xs font-normal text-slate-400">km</span></div>
+          <div class="flex gap-1.5 mt-2">
+            <button onclick="bumpOdometer('${v.id}', 10)" class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 font-medium">+10</button>
+            <button onclick="bumpOdometer('${v.id}', 50)" class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 font-medium">+50</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Monthly expense snapshot
+      const currentMonth = todayISO().slice(0, 7);
+      const monthExpenses = state.expenses.filter(e => e.date.startsWith(currentMonth));
+      const totalMonth = monthExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
+      document.getElementById('homeMonthSpend').textContent = formatMoney(totalMonth);
+
+      if (monthExpenses.length > 0) {
+        const byCat = {};
+        monthExpenses.forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + Number(e.amount); });
+        const topCat = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+        document.getElementById('homeTopCategory').textContent = `Top: ${topCat[0]} (${formatMoney(topCat[1])})`;
+      } else {
+        document.getElementById('homeTopCategory').textContent = 'No expenses logged this month';
+      }
+
+      // Radar list
+      const radarContainer = document.getElementById('homeRadarList');
+      if (radar.length === 0) {
+        radarContainer.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">All clear on your radar. Nothing overdue or due soon.</div>`;
+      } else {
+        radarContainer.innerHTML = radar.map(item => {
+          const urgencyTag = item.days < 0
+            ? `<span class="text-[10px] font-bold text-rose-400">${Math.abs(item.days)}d OVERDUE</span>`
+            : item.days === 0
+              ? `<span class="text-[10px] font-bold text-amber-400">DUE TODAY</span>`
+              : `<span class="text-[10px] font-medium text-slate-400">in ${item.days}d</span>`;
+          return `
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${item.badgeColor}">${escapeHtml(item.type)}</span>
+                  ${urgencyTag}
+                </div>
+                <div class="text-sm font-bold text-white truncate mt-1">${escapeHtml(item.title)}</div>
+                <div class="text-xs text-slate-400 truncate mt-0.5">${escapeHtml(item.sub)}</div>
+              </div>
+              <div class="shrink-0">${item.actionHtml}</div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderWork() {
+      const filtered = state.workTasks
+        .filter(t => workFilter === 'completed' ? t.completed : !t.completed)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+
+      const container = document.getElementById('workList');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400">No ${workFilter} work tasks.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(t => {
+        const pColor = t.priority === 'High' ? 'text-rose-400 bg-rose-500/15' : t.priority === 'Medium' ? 'text-amber-400 bg-amber-500/15' : 'text-sky-400 bg-sky-500/15';
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${pColor}">${t.priority}</span>
+                <span class="text-[11px] text-slate-400">${t.dueDate}</span>
+              </div>
+              <div class="text-sm font-semibold mt-1 ${t.completed ? 'line-through text-slate-500' : 'text-white'}">${escapeHtml(t.title)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!t.completed ? `<button onclick="snoozeWorkTomorrow('${t.id}')" class="px-2 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px]">Snooze</button>` : ''}
+              <button onclick="toggleWorkComplete('${t.id}')" class="px-2.5 py-1.5 rounded-lg ${t.completed ? 'bg-slate-800 text-slate-300' : 'bg-emerald-500/20 text-emerald-300'} text-xs font-semibold">
+                ${t.completed ? 'Reopen' : 'Done'}
+              </button>
+              <button onclick="deleteWorkTask('${t.id}')" class="p-1.5 text-slate-500 hover:text-rose-400 text-sm">&times;</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderVehicles() {
+      const container = document.getElementById('vehicleCardsContainer');
+      container.innerHTML = Object.values(state.vehicles).map(v => {
+        const items = state.maintenance.filter(m => m.vehicleId === v.id);
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-bold text-white">${escapeHtml(v.name)}</h2>
+                <div class="text-xs text-slate-400">Odometer: <span class="text-white font-bold">${Number(v.odometer).toLocaleString()} km</span></div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="bumpOdometer('${v.id}', 50)" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-sky-300">+50 km</button>
+                <button onclick="setOdometerPrompt('${v.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Set km</button>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              ${items.map(m => {
+                const ev = evaluateMaintenance(m);
+                const barColor = ev.isOverdue ? 'bg-rose-500' : ev.isDueSoon ? 'bg-amber-400' : 'bg-emerald-400';
+                const statusText = ev.isOverdue ? 'OVERDUE' : ev.isDueSoon ? 'DUE SOON' : 'OK';
+                const statusClass = ev.isOverdue ? 'text-rose-400' : ev.isDueSoon ? 'text-amber-400' : 'text-emerald-400';
+                return `
+                  <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <div>
+                        <div class="text-sm font-bold text-white">${escapeHtml(m.name)}</div>
+                        <div class="text-[11px] text-slate-400">
+                          Next: ${ev.dueKm.toLocaleString()} km (${ev.kmLeft <= 0 ? Math.abs(ev.kmLeft) + ' km over' : ev.kmLeft + ' km left'}) &bull; ${ev.dueDate}
+                        </div>
+                      </div>
+                      <button onclick="openServiceModal('${m.id}')" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 text-xs font-semibold">
+                        Log Service
+                      </button>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                      <div class="${barColor} h-full rounded-full" style="width: ${Math.min(100, ev.maxPct)}%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px]">
+                      <span class="text-slate-500">Every ${m.intervalKm.toLocaleString()} km or ${m.intervalMonths} mos</span>
+                      <span class="font-bold ${statusClass}">${statusText} (${ev.maxPct}%)</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Renewals
+      const renContainer = document.getElementById('renewalsList');
+      renContainer.innerHTML = state.renewals.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map(r => {
+        const d = diffDaysFromToday(r.dueDate);
+        const badge = d < 0 ? `<span class="text-rose-400 font-bold">${Math.abs(d)}d overdue</span>` : `<span class="text-sky-400 font-semibold">${d}d left</span>`;
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-white">${escapeHtml(r.title)}</div>
+              <div class="text-xs text-slate-400 mt-0.5">${r.dueDate} (${badge}) ${r.amount > 0 ? '&bull; ' + formatMoney(r.amount) : ''}</div>
+            </div>
+            <button onclick="renewPlusOneYear('${r.id}')" class="px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-semibold">
+              Renew +1 Yr
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Service logs
+      const logContainer = document.getElementById('serviceLogList');
+      logContainer.innerHTML = state.serviceLogs.length === 0
+        ? `<div class="text-xs text-slate-500">No service history logged yet.</div>`
+        : state.serviceLogs.slice(0, 8).map(l => `
+          <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 flex items-center justify-between text-xs">
+            <div>
+              <div class="font-semibold text-slate-200">${escapeHtml(l.vehicleName)} &bull; ${escapeHtml(l.serviceName)}</div>
+              <div class="text-[11px] text-slate-400">${l.date} at ${Number(l.km).toLocaleString()} km (${escapeHtml(l.workshop)})</div>
+            </div>
+            <div class="font-bold text-slate-300">${l.cost > 0 ? formatMoney(l.cost) : '-'}</div>
+          </div>
+        `).join('');
+    }
+
+    function renderBills() {
+      const container = document.getElementById('billsList');
+      const sorted = [...state.bills].sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+      container.innerHTML = sorted.map((b, idx) => {
+        const d = diffDaysFromToday(b.dueDate);
+        const dueLabel = d < 0 ? `<span class="text-rose-400 font-bold">${Math.abs(d)}d overdue</span>` : d === 0 ? `<span class="text-amber-400 font-bold">Due today</span>` : `Due ${b.dueDate} (${d}d)`;
+        const copyBtnId = `copy-acct-${idx}`;
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-sm font-bold text-white">${escapeHtml(b.name)}</div>
+                <div class="text-xs text-slate-400 mt-0.5">${dueLabel} &bull; <span class="capitalize">${b.cycle}</span></div>
+              </div>
+              <div class="text-base font-extrabold text-white">${formatMoney(b.amount)}</div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              ${b.account
+                ? `<button id="${copyBtnId}" onclick="copyAccountNumber('${escapeHtml(b.account)}', '${copyBtnId}')" class="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">Copy # ${escapeHtml(b.account)}</button>`
+                : `<span class="text-[11px] text-slate-500">No account # saved</span>`
+              }
+              <button onclick="markBillPaid('${b.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+                Mark Paid & Log Expense
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMoney() {
+      document.getElementById('currencyToggleBtn').textContent = state.currency;
+      const currentMonth = todayISO().slice(0, 7);
+      const monthExpenses = state.expenses.filter(e => e.date.startsWith(currentMonth));
+      const totalMonth = monthExpenses.reduce((sum, e) => sum + Number(e.amount), 0);
+
+      // Category breakdown
+      const byCat = {};
+      monthExpenses.forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + Number(e.amount); });
+      const sortedCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+      const breakdownEl = document.getElementById('categoryBreakdownList');
+      if (sortedCats.length === 0) {
+        breakdownEl.innerHTML = `<div class="text-xs text-slate-400">No expenses logged this month yet.</div>`;
+      } else {
+        breakdownEl.innerHTML = sortedCats.map(([cat, amt]) => {
+          const pct = totalMonth > 0 ? Math.round((amt / totalMonth) * 100) : 0;
+          return `
+            <div class="space-y-1">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-200 font-medium">${escapeHtml(cat)}</span>
+                <span class="text-slate-300 font-semibold">${formatMoney(amt)} <span class="text-slate-500">(${pct}%)</span></span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                <div class="bg-sky-400 h-full rounded-full" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Expense list
+      const filterCat = document.getElementById('expenseCategoryFilter').value;
+      const list = state.expenses.filter(e => filterCat === 'ALL' || e.category === filterCat);
+      const listEl = document.getElementById('expenseList');
+
+      if (list.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">No matching expenses.</div>`;
+      } else {
+        listEl.innerHTML = list.slice(0, 30).map(e => {
+          const sourceBadge = e.source && e.source !== 'Manual'
+            ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">${escapeHtml(e.source)}</span>`
+            : '';
+          return `
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-bold text-white truncate">${escapeHtml(e.merchant)}</span>
+                  ${sourceBadge}
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(e.category)} &bull; ${e.date}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-extrabold text-white">${formatMoney(e.amount)}</span>
+                <button onclick="deleteExpense('${e.id}')" class="text-slate-500 hover:text-rose-400 text-sm px-1">&times;</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderAll() {
+      renderHome();
+      renderWork();
+      renderVehicles();
+      renderBills();
+      renderMoney();
+    }
+
+    // ==================== NAVIGATION & MODALS ====================
+    function switchTab(tabName, focusPaste = false) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-sky-400');
+        btn.classList.add('text-slate-400');
+      });
+      const activeBtn = document.getElementById(`nav-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-slate-400');
+        activeBtn.classList.add('text-sky-400');
+      }
+
+      if (tabName === 'money' && focusPaste) {
+        setTimeout(() => document.getElementById('receiptRawInput').focus(), 100);
+      }
+    }
+
+    function openModal(id) {
+      if (id === 'setupModal') {
+        const baseUrl = window.location.origin && window.location.origin !== 'null'
+          ? window.location.origin + window.location.pathname
+          : 'https://YOUR-ALAN-URL/';
+        document.getElementById('shortcutUrlTemplate').textContent = `${baseUrl}?amount=[Amount]&merchant=[Merchant]&autosave=1`;
+      }
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function switchSetupPane(pane) {
+      const isPay = pane === 'applepay';
+      document.getElementById('sp-pane-applepay').classList.toggle('hidden', !isPay);
+      document.getElementById('sp-pane-homescreen').classList.toggle('hidden', isPay);
+      document.getElementById('sp-btn-applepay').className = isPay
+        ? 'py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950'
+        : 'py-1.5 rounded-lg text-xs font-bold text-slate-400';
+      document.getElementById('sp-btn-homescreen').className = !isPay
+        ? 'py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-slate-950'
+        : 'py-1.5 rounded-lg text-xs font-bold text-slate-400';
+    }
+
+    // ==================== INITIALIZATION ====================
+    document.getElementById('workDate').value = todayISO();
+    document.getElementById('billDueDate').value = todayISO();
+    document.getElementById('expDate').value = todayISO();
+
+    renderAll();
+    handleIncomingUrlParams();
+  </script>
+</body>
+</html>
